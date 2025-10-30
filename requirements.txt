@@ -12,7 +12,21 @@ click>=8.1.7
 # Progress bars
 tqdm>=4.66.0
 
-# Note: ffmpeg must be installed separately on your system
-# macOS: brew install ffmpeg
-# Ubuntu/Debian: sudo apt-get install ffmpeg
-# Windows: Download from https://ffmpeg.org/
+# Advanced audio analysis (for beat-matching and tempo-matching)
+librosa>=0.10.1
+soundfile>=0.12.1
+numba>=0.57.0
+
+# High-quality time-stretching (for tempo-matching)
+pyrubberband>=0.3.0
+
+# Note: System dependencies must be installed separately
+# macOS:
+#   brew install ffmpeg
+#   brew install rubberband
+# Ubuntu/Debian:
+#   sudo apt-get install ffmpeg
+#   sudo apt-get install rubberband-cli
+# Windows:
+#   Download ffmpeg from https://ffmpeg.org/
+#   Download rubberband from https://breakfastquay.com/rubberband/

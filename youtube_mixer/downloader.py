@@ -49,23 +49,57 @@ class DownloadProgress:
 class YouTubeDownloader:
     """Downloads audio from YouTube videos."""
 
-    def __init__(self, temp_dir: Optional[str] = None):
+    def __init__(self, cache_dir: Optional[str] = None):
         """
         Initialize the downloader.
 
         Args:
-            temp_dir: Directory for temporary files. If None, uses system temp.
+            cache_dir: Directory for cached downloads. If None, uses ~/.cache/youtube_mixer/downloads/
         """
-        self.temp_dir = temp_dir or tempfile.gettempdir()
+        if cache_dir is None:
+            cache_dir = os.path.expanduser("~/.cache/youtube_mixer/downloads")
+
+        self.cache_dir = cache_dir
         self.downloaded_files: List[str] = []
 
-    def download_audio(self, url: str, output_filename: Optional[str] = None) -> str:
+        # Create cache directory if it doesn't exist
+        os.makedirs(self.cache_dir, exist_ok=True)
+
+    def _get_video_id(self, url: str) -> str:
         """
-        Download audio from a YouTube URL.
+        Extract video ID from YouTube URL.
 
         Args:
             url: YouTube video URL
-            output_filename: Optional output filename (without extension)
+
+        Returns:
+            Video ID string
+        """
+        ydl_opts = {'quiet': True, 'no_warnings': True}
+        with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+            info = ydl.extract_info(url, download=False)
+            return info['id']
+
+    def _get_cache_path(self, url: str) -> str:
+        """
+        Get the cache file path for a YouTube URL.
+
+        Args:
+            url: YouTube video URL
+
+        Returns:
+            Full path to cached audio file
+        """
+        video_id = self._get_video_id(url)
+        return os.path.join(self.cache_dir, f"{video_id}.wav")
+
+    def download_audio(self, url: str, output_filename: Optional[str] = None) -> str:
+        """
+        Download audio from a YouTube URL. Uses cache if available.
+
+        Args:
+            url: YouTube video URL
+            output_filename: Optional output filename (not used with caching, kept for compatibility)
 
         Returns:
             Path to the downloaded audio file (WAV format)
@@ -73,10 +107,17 @@ class YouTubeDownloader:
         Raises:
             Exception: If download fails
         """
-        if output_filename is None:
-            output_filename = f"audio_{len(self.downloaded_files)}"
+        # Check cache first
+        cache_path = self._get_cache_path(url)
 
-        output_path = os.path.join(self.temp_dir, output_filename)
+        if os.path.exists(cache_path):
+            print(f"✓ Using cached: {Path(cache_path).name}")
+            self.downloaded_files.append(cache_path)
+            return cache_path
+
+        # Not in cache, download it
+        # Remove extension from cache_path for yt-dlp template
+        output_path = cache_path.replace('.wav', '')
 
         ydl_opts = {
             'format': 'bestaudio/best',
@@ -130,14 +171,8 @@ class YouTubeDownloader:
         return audio_files
 
     def cleanup(self):
-        """Remove all downloaded temporary files."""
-        for file_path in self.downloaded_files:
-            try:
-                if os.path.exists(file_path):
-                    os.remove(file_path)
-            except Exception as e:
-                print(f"Warning: Failed to remove {file_path}: {e}")
-
+        """Clear the list of downloaded files. Files remain cached for future use."""
+        # Don't delete cached files - they're persistent
         self.downloaded_files.clear()
 
 

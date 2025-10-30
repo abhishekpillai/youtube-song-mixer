@@ -1,0 +1,18 @@
+# YouTube Song Mixer Dependencies
+
+# YouTube audio download
+yt-dlp>=2023.10.13
+
+# Audio processing
+pydub>=0.25.1
+
+# CLI framework
+click>=8.1.7
+
+# Progress bars
+tqdm>=4.66.0
+
+# Note: ffmpeg must be installed separately on your system
+# macOS: brew install ffmpeg
+# Ubuntu/Debian: sudo apt-get install ffmpeg
+# Windows: Download from https://ffmpeg.org/
